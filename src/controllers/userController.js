@@ -74,12 +74,13 @@ const userInfo = async (req, res) => {
       timeStamp: timeNow,
     });
   }
+
   const [rows] = await connection.query(
-    "SELECT * FROM users WHERE `token` = ? ",
-    [auth],
+    "SELECT * FROM users WHERE `token` = ?",
+    [auth]
   );
 
-  if (!rows) {
+  if (!rows || rows.length === 0) {
     return res.status(200).json({
       message: "Failed",
       status: false,
@@ -89,17 +90,22 @@ const userInfo = async (req, res) => {
 
   const [recharge] = await connection.query(
     "SELECT * FROM recharge WHERE `phone` = ? AND status = 1",
-    [rows[0].phone],
+    [rows[0].phone]
   );
+
   let totalRecharge = 0;
   recharge.forEach((data) => {
     totalRecharge += data.money;
   });
 
+  // Check if it's the user's first recharge
+  const isFirstRecharge = recharge.length === 0;
+
   const [withdraw] = await connection.query(
     "SELECT * FROM withdraw WHERE `phone` = ? AND status = 1",
-    [rows[0].phone],
+    [rows[0].phone]
   );
+
   let totalWithdraw = 0;
   withdraw.forEach((data) => {
     totalWithdraw += data.money;
@@ -118,17 +124,21 @@ const userInfo = async (req, res) => {
       phone_user: others.phone,
       money_user: others.money,
       bonus_money: others.bonus_money,
+      third_party_money: others.third_party_money,
+      safe_bonus: others.safe_bonus,
       avatar: others.avatar,
       level: others.level,
       total_withdraw: totalWithdraw,
       total_recharge: totalRecharge,
       vip_level: others.vip_level,
+      isFirstRecharge: isFirstRecharge, // New flag to indicate the first recharge
     },
     totalRecharge: totalRecharge,
     totalWithdraw: totalWithdraw,
     timeStamp: timeNow,
   });
 };
+
 
 const changeUser = async (req, res) => {
   let auth = req.cookies.auth;
@@ -851,7 +861,7 @@ const listMyTeam = async (req, res) => {
     let objectMem = {
       id_user: data.id_user,
       phone:
-        "91" + data.phone.slice(0, 1) + "****" + String(data.phone.slice(-4)),
+        "+91" + data.phone,
       time: data.time,
     };
 
@@ -1394,6 +1404,10 @@ const infoUserBank = async (req, res) => {
       REWARD_TYPES_MAP.DAILY_RECHARGE_BONUS,
       REWARD_TYPES_MAP.FIRST_RECHARGE_AGENT_BONUS,
       REWARD_TYPES_MAP.DAILY_RECHARGE_AGENT_BONUS,
+      REWARD_TYPES_MAP.WELCOME_BONUS,
+      REWARD_TYPES_MAP.INVITER_BONUS,
+      REWARD_TYPES_MAP.REFUND_AMOUNT,
+      REWARD_TYPES_MAP.WALLET_TRANSFER,
     ];
 
     const rewardTypesString = specificRewardTypes
@@ -1955,6 +1969,215 @@ const listRecharge = async (req, res) => {
   });
 };
 
+
+const listGameswingo = async (req, res) => {
+  let auth = req.cookies.auth;
+  if (!auth) {
+      return res.status(200).json({
+          message: 'Failed',
+          status: false,
+          timeStamp: new Date().toISOString(),
+      });
+  }
+
+  // Get user information
+  const [user] = await connection.query('SELECT `phone`, `code`, `invite` FROM users WHERE `token` = ?', [auth]);
+  let userInfo = user[0];
+  if (!userInfo) {
+      return res.status(200).json({
+          message: 'Failed',
+          status: false,
+          timeStamp: new Date().toISOString(),
+      });
+  }
+
+  // Define the criteria for fetching data
+  const sql = `SELECT 
+      id_product, phone, code, invite, stage, level, money, amount, fee, 
+      get, game, bet, status, today, time 
+  FROM minutes_1 
+  WHERE phone = ? AND code = ?`;
+
+  // Execute the query to fetch data
+  const [rows] = await connection.query('SELECT * FROM minutes_1 WHERE phone = ? ORDER BY id DESC ', [userInfo.phone]); 
+
+
+  // Check if data was found
+  if (rows.length > 0) {
+      // Return the fetched data
+      return res.status(200).json({
+          message: 'Receive success',
+          datas: rows,
+          status: true,
+          timeStamp: new Date().toISOString(),
+      });
+  } else {
+      return res.status(200).json({
+          message: 'No data found',
+          datas: [],
+          status: false,
+          timeStamp: new Date().toISOString(),
+      });
+  }
+};
+
+const listGamesk3 = async (req, res) => {
+  let auth = req.cookies.auth;
+  if (!auth) {
+      return res.status(200).json({
+          message: 'Failed',
+          status: false,
+          timeStamp: new Date().toISOString(),
+      });
+  }
+
+  // Get user information
+  const [user] = await connection.query('SELECT `phone`, `code`, `invite` FROM users WHERE `token` = ?', [auth]);
+  let userInfo = user[0];
+  if (!userInfo) {
+      return res.status(200).json({
+          message: 'Failed',
+          status: false,
+          timeStamp: new Date().toISOString(),
+      });
+  }
+
+  // Define the criteria for fetching data
+  const sql = `SELECT 
+      id_product, phone, code, invite, stage, level, money, price, amount, fee, 
+      get, game, bet, status, today, time 
+  FROM result_k3 
+  WHERE phone = ? AND code = ?`;
+
+  // Execute the query to fetch data
+  const [rows] = await connection.query('SELECT * FROM result_k3 WHERE phone = ? ORDER BY id DESC ', [userInfo.phone]); 
+
+
+  // Check if data was found
+  if (rows.length > 0) {
+      // Return the fetched data
+      return res.status(200).json({
+          message: 'Receive success',
+          datas: rows,
+          status: true,
+          timeStamp: new Date().toISOString(),
+      });
+  } else {
+      return res.status(200).json({
+          message: 'No data found',
+          datas: [],
+          status: false,
+          timeStamp: new Date().toISOString(),
+      });
+  }
+};
+
+const listGames5d = async (req, res) => {
+  let auth = req.cookies.auth;
+  if (!auth) {
+      return res.status(200).json({
+          message: 'Failed',
+          status: false,
+          timeStamp: new Date().toISOString(),
+      });
+  }
+
+  // Get user information
+  const [user] = await connection.query('SELECT `phone`, `code`, `invite` FROM users WHERE `token` = ?', [auth]);
+  let userInfo = user[0];
+  if (!userInfo) {
+      return res.status(200).json({
+          message: 'Failed',
+          status: false,
+          timeStamp: new Date().toISOString(),
+      });
+  }
+
+
+
+  // Define the criteria for fetching data
+  const sql = `SELECT 
+      id_product, phone, code, invite, stage, level, money, price, amount, fee, 
+      get, game, bet, status, today, time 
+  FROM result_5d 
+  WHERE phone = ? AND code = ?`;
+
+  // Execute the query to fetch data
+  const [rows] = await connection.query('SELECT * FROM result_5d WHERE phone = ? ORDER BY id DESC ', [userInfo.phone]); 
+
+
+  // Check if data was found
+  if (rows.length > 0) {
+      // Return the fetched data
+      return res.status(200).json({
+          message: 'Receive success',
+          datas: rows,
+          status: true,
+          timeStamp: new Date().toISOString(),
+      });
+  } else {
+      return res.status(200).json({
+          message: 'No data found',
+          datas: [],
+          status: false,
+          timeStamp: new Date().toISOString(),
+      });
+  }
+};
+
+
+const listGamestrx = async (req, res) => {
+  let auth = req.cookies.auth;
+  if (!auth) {
+      return res.status(200).json({
+          message: 'Failed',
+          status: false,
+          timeStamp: new Date().toISOString(),
+      });
+  }
+
+  // Get user information
+  const [user] = await connection.query('SELECT `phone`, `code`, `invite` FROM users WHERE `token` = ?', [auth]);
+  let userInfo = user[0];
+  if (!userInfo) {
+      return res.status(200).json({
+          message: 'Failed',
+          status: false,
+          timeStamp: new Date().toISOString(),
+      });
+  }
+
+
+  // Define the criteria for fetching data
+  const sql = `SELECT 
+      id_product, phone, code, invite, stage, level, money, amount, fee, 
+      get, game, bet, status, today, time 
+  FROM trx_wingo_bets 
+  WHERE phone = ? AND code = ?`;
+
+  // Execute the query to fetch data
+  const [rows] = await connection.query('SELECT * FROM trx_wingo_bets WHERE phone = ? ORDER BY id DESC ', [userInfo.phone]); 
+
+
+  // Check if data was found
+  if (rows.length > 0) {
+      // Return the fetched data
+      return res.status(200).json({
+          message: 'Receive success',
+          datas: rows,
+          status: true,
+          timeStamp: new Date().toISOString(),
+      });
+  } else {
+      return res.status(200).json({
+          message: 'No data found',
+          datas: [],
+          status: false,
+          timeStamp: new Date().toISOString(),
+      });
+  }
+};
+
 const search = async (req, res) => {
   let auth = req.cookies.auth;
   let phone = req.body.phone;
@@ -2185,8 +2408,12 @@ const constructTransactionsQuery = (
       count: `SELECT COUNT(*) AS totalCount FROM redenvelopes_used WHERE phone_used = ? AND time >= ? AND time <=?`,
     },
     Salary: {
-      query: `SELECT id, amount AS money, 'positive' AS type, CONCAT(type, ' Salary') AS name, time FROM salary WHERE phone = ? AND time >= ? AND time <=?`,
+      query: `SELECT id, amount AS money, 'positive' AS type, CONCAT(type, ' SALARY') AS name, time FROM salary WHERE phone = ? AND time >= ? AND time <=?`,
       count: `SELECT COUNT(*) AS totalCount FROM salary WHERE phone = ? AND time >= ? AND time <=?`,
+    },
+    Advance: {
+      query: `SELECT id, amount AS money, 'positive' AS type, CONCAT(type, ' SALARY') AS name, time FROM advance WHERE phone = ? AND time >= ? AND time <=?`,
+      count: `SELECT COUNT(*) AS totalCount FROM advance WHERE phone = ? AND time >= ? AND time <=?`,
     },
     "Claimed Rewards": {
       query: `SELECT time AS id, amount AS money, 'positive' AS type, type AS name, time FROM claimed_rewards WHERE phone = ? AND time >= ? AND time <=?`,
@@ -2799,6 +3026,576 @@ const updateRecharge = async (req, res) => {
   }
 };
 
+
+
+
+
+
+
+
+
+const transferIn = async (req, res) => {
+  const { phone, amount } = req.body;
+
+  if (!phone || !amount || amount <= 0) {
+    return res.status(400).json({
+      message: "Invalid input data",
+    });
+  }
+
+  let transactionConnection;
+
+  try {
+    // Get a transaction-specific connection
+    transactionConnection = await connection.getConnection();
+    await transactionConnection.beginTransaction();
+
+    // Fetch the user
+    const [users] = await transactionConnection.query(
+      "SELECT money, third_party_money FROM users WHERE phone = ?",
+      [phone]
+    );
+
+    if (users.length === 0) {
+      throw new Error("User not found");
+    }
+
+    const user = users[0];
+    const currentMoney = parseFloat(user.money); // Convert to number
+    const currentThirdPartyMoney = parseFloat(user.third_party_money || 0); // Convert to number, default 0
+
+    // Validate funds
+    if (isNaN(currentMoney) || isNaN(currentThirdPartyMoney)) {
+      throw new Error("Invalid user data: money or third_party_money is not a number");
+    }
+
+    if (currentMoney < parseFloat(amount)) {
+      throw new Error("Insufficient funds");
+    }
+
+    // Calculate updated balances
+    const updatedMoney = (currentMoney - parseFloat(amount)).toFixed(2);
+    const updatedThirdPartyMoney = (currentThirdPartyMoney + parseFloat(amount)).toFixed(2);
+
+    // Update user balances
+    await transactionConnection.query(
+      "UPDATE users SET money = ?, third_party_money = ? WHERE phone = ?",
+      [updatedMoney, updatedThirdPartyMoney, phone]
+    );
+
+    // Insert into safe_transfer
+    const transferId = Math.floor(100000000000 + Math.random() * 900000000000).toString();
+    const epochTime = Date.now(); // Get current epoch timestamp
+    await transactionConnection.query(
+      "INSERT INTO safe_transfer (phone, transfer_id, amount, type, time) VALUES (?, ?, ?, ?, ?)",
+      [phone, transferId, parseFloat(amount), 1, epochTime]
+    );
+
+    // Commit the transaction
+    await transactionConnection.commit();
+
+    return res.status(200).json({
+      message: "Transfer successful",
+      transferId,
+      timeStamp: epochTime, // Include epoch timestamp in the response
+    });
+  } catch (error) {
+    // Rollback transaction on error
+    if (transactionConnection) {
+      await transactionConnection.rollback();
+    }
+    console.error("Error in transferIn:", error);
+    return res.status(500).json({
+      message: error.message || "Internal server error",
+    });
+  } finally {
+    // Release the connection back to the pool
+    if (transactionConnection) {
+      await transactionConnection.release();
+    }
+  }
+};
+
+
+
+
+
+const transferOut = async (req, res) => {
+  const { phone, amount } = req.body;
+
+  if (!phone || !amount || amount <= 0) {
+    return res.status(400).json({
+      message: "Invalid input data",
+    });
+  }
+
+  let transactionConnection;
+
+  try {
+    // Get a transaction-specific connection
+    transactionConnection = await connection.getConnection();
+    await transactionConnection.beginTransaction();
+
+    // Fetch the user
+    const [users] = await transactionConnection.query(
+      "SELECT money, third_party_money FROM users WHERE phone = ?",
+      [phone]
+    );
+
+    if (users.length === 0) {
+      throw new Error("User not found");
+    }
+
+    const user = users[0];
+    const currentMoney = parseFloat(user.money); // Convert to number
+    const currentThirdPartyMoney = parseFloat(user.third_party_money || 0); // Convert to number, default 0
+
+    // Validate funds
+    if (isNaN(currentMoney) || isNaN(currentThirdPartyMoney)) {
+      throw new Error("Invalid user data: money or third_party_money is not a number");
+    }
+
+    if (currentThirdPartyMoney < parseFloat(amount)) {
+      throw new Error("Insufficient third-party funds");
+    }
+
+    // Calculate updated balances
+    const updatedMoney = (currentMoney + parseFloat(amount)).toFixed(2);
+    const updatedThirdPartyMoney = (currentThirdPartyMoney - parseFloat(amount)).toFixed(2);
+
+    // Update user balances
+    await transactionConnection.query(
+      "UPDATE users SET money = ?, third_party_money = ? WHERE phone = ?",
+      [updatedMoney, updatedThirdPartyMoney, phone]
+    );
+
+    // Insert into safe_transfer
+    const transferId = Math.floor(100000000000 + Math.random() * 900000000000).toString();
+    const epochTime = Date.now(); // Get current epoch timestamp
+    await transactionConnection.query(
+      "INSERT INTO safe_transfer (phone, transfer_id, amount, type, time) VALUES (?, ?, ?, ?, ?)",
+      [phone, transferId, parseFloat(amount), 2, epochTime] // `type` is 2 for transfer-out
+    );
+
+    // Commit the transaction
+    await transactionConnection.commit();
+
+    return res.status(200).json({
+      message: "Transfer successful",
+      transferId,
+      timeStamp: epochTime, // Include epoch timestamp in the response
+    });
+  } catch (error) {
+    // Rollback transaction on error
+    if (transactionConnection) {
+      await transactionConnection.rollback();
+    }
+    console.error("Error in transferOut:", error);
+    return res.status(500).json({
+      message: error.message || "Internal server error",
+    });
+  } finally {
+    // Release the connection back to the pool
+    if (transactionConnection) {
+      await transactionConnection.release();
+    }
+  }
+};
+
+
+
+
+
+const transferInHistory = async (req, res) => {
+  let auth = req.cookies.auth;
+
+  if (!auth) {
+    return res.status(400).json({
+      message: "Authentication required",
+      status: false,
+      timeStamp: Date.now(),
+    });
+  }
+
+  try {
+    const [user] = await connection.query(
+      "SELECT phone FROM users WHERE `token` = ?",
+      [auth]
+    );
+
+    if (user.length === 0) {
+      return res.status(404).json({
+        message: "User not found",
+        status: false,
+        timeStamp: Date.now(),
+      });
+    }
+
+    const userPhone = user[0].phone;
+
+    // Fetch transfer-in history
+    const [transferHistory] = await connection.query(
+      "SELECT transfer_id, amount, type, time FROM safe_transfer WHERE phone = ? ORDER BY time DESC",
+      [userPhone]
+    );
+
+    if (transferHistory.length === 0) {
+      return res.status(200).json({
+        message: "No history available",
+        status: true,
+        data: [],
+        timeStamp: Date.now(),
+      });
+    }
+
+    // Define Payment Method Mapping
+    const PaymentMethodsMap = {
+      1: "Invest",
+      2: "Withdraw",
+      3: "Revenue",
+    };
+
+    // Format the transfer history for the UI
+    const formattedHistory = transferHistory.map((data) => ({
+      id: data.transfer_id,
+      amount: parseFloat(data.amount).toFixed(2),
+      type: PaymentMethodsMap[data.type] || "Unknown",
+      time: data.time,
+    }));
+
+    return res.status(200).json({
+      message: "Transfer-In history retrieved successfully",
+      status: true,
+      data: formattedHistory,
+      timeStamp: Date.now(),
+    });
+  } catch (error) {
+    console.error("Error fetching transfer-in history:", error);
+    return res.status(500).json({
+      message: "Internal server error",
+      status: false,
+      timeStamp: Date.now(),
+    });
+  }
+};
+
+
+
+
+
+
+
+
+const checkSubordinateRecharge = async (req, res) => {
+  let auth = req.cookies.auth;
+
+  if (!auth) {
+      return res.status(401).json({ status: false, message: "Unauthorized" });
+  }
+
+  try {
+      // Fetch the user's code
+      const [user] = await connection.query("SELECT code FROM users WHERE token = ?", [auth]);
+      if (!user || user.length === 0) {
+          return res.status(404).json({ status: false, message: "User not found" });
+      }
+
+      const userCode = user[0].code;
+
+      // Fetch subordinates' phones
+      const [subordinates] = await connection.query("SELECT phone FROM users WHERE invite = ?", [userCode]);
+      if (!subordinates || subordinates.length === 0) {
+          return res.status(200).json({ status: false, message: "No subordinates" });
+      }
+
+      // Check if any subordinate has recharged
+      const firstRechargeDone = await Promise.all(
+          subordinates.map(async (sub) => {
+              try {
+                  const [recharge] = await connection.query(
+                      "SELECT * FROM recharge WHERE phone = ? AND status = 1 LIMIT 1",
+                      [sub.phone]
+                  );
+
+                 
+
+                  return recharge.length > 0;
+              } catch (error) {
+                  
+                  return false; // Assume no recharge on error
+              }
+          })
+      );
+
+      // Determine if any subordinate has recharged
+      const anyRecharge = firstRechargeDone.some((done) => done);
+      return res.status(200).json({ status: true, firstRechargeDone: anyRecharge });
+  } catch (error) {
+      
+      return res.status(500).json({ status: false, message: "Internal Server Error" });
+  }
+};
+
+
+
+
+
+
+
+
+
+
+const getInvitationRecord = async (req, res) => {
+  try {
+      const auth = req.cookies.auth;
+      if (!auth) return res.status(401).json({ message: "Unauthorized" });
+
+      const [user] = await connection.query(
+          "SELECT * FROM users WHERE `token` = ?",
+          [auth]
+      );
+
+      if (!user.length) return res.status(404).json({ message: "User not found" });
+
+      const userInfo = user[0];
+
+      // Fetch all invited members and check if the bonus has been claimed
+      const [invites] = await connection.query(
+          `SELECT 
+              u.id_user AS uid,
+              u.phone,
+              u.time AS create_time,
+              u.name_user AS username,
+              u.amount,
+              EXISTS (
+                  SELECT 1 
+                  FROM claimed_rewards 
+                  WHERE reward_id = u.phone AND type = 'INVITER BONUS'
+              ) AS bonusClaimed
+          FROM users u
+          WHERE u.invite = ?`,
+          [userInfo.code]
+      );
+
+      res.status(200).json({
+          message: "Successfully fetched invited members",
+          data: invites,
+          status: true,
+      });
+  } catch (error) {
+      console.error("Error fetching invitation records:", error);
+      res.status(500).json({ message: "Server error", status: false });
+  }
+};
+
+
+
+
+
+const getClaimedRewards = async (req, res) => {
+  try {
+      const [claimedRewards] = await connection.query(
+          "SELECT reward_id FROM claimed_rewards WHERE type = 'INVITER BONUS'"
+      );
+
+      res.status(200).json({
+          message: "Successfully fetched claimed rewards",
+          data: claimedRewards,
+          status: true,
+      });
+  } catch (error) {
+      console.error("Error fetching claimed rewards:", error);
+      res.status(500).json({ message: "Server error", status: false });
+  }
+};
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+const claimBonus = async (req, res) => {
+  try {
+      const auth = req.cookies.auth;
+      if (!auth) return res.status(401).json({ message: "Unauthorized" });
+
+      const { phone } = req.body; // Get phone from request body
+      if (!phone) return res.status(400).json({ message: "Invalid input data" });
+
+      // Verify logged-in user
+      const [user] = await connection.query(
+          "SELECT * FROM users WHERE `token` = ?",
+          [auth]
+      );
+
+      if (!user.length) return res.status(404).json({ message: "User not found" });
+
+      const loggedInUser = user[0];
+
+      // Check if the bonus has already been claimed
+      const [existingClaim] = await connection.query(
+          "SELECT * FROM claimed_rewards WHERE reward_id = ? AND phone = ? AND type = 'INVITER BONUS'",
+          [phone, loggedInUser.phone]
+      );
+
+      if (existingClaim.length > 0) {
+          return res.status(400).json({
+              message: "Bonus already claimed for this user",
+              status: false,
+              reason: "ALREADY_CLAIMED"
+          });
+      }
+
+      // Fetch the bonus amount from admin settings
+      const [bonusAmountResult] = await connection.query(
+          "SELECT INVITER_BONUS_MONEY_ON_REGISTER FROM admin_ac LIMIT 1"
+      );
+
+      if (!bonusAmountResult.length) {
+          return res.status(500).json({ message: "Failed to fetch bonus amount from admin settings" });
+      }
+
+      const bonusAmount = bonusAmountResult[0].INVITER_BONUS_MONEY_ON_REGISTER;
+
+      // Get the current time as a UNIX timestamp in milliseconds
+        const currentTimeMillis = Date.now();
+
+        // Insert the claimed bonus into claimed_rewards table
+        const [insertResult] = await connection.query(
+            "INSERT INTO claimed_rewards (phone, reward_id, type, amount, status, time) VALUES (?, ?, ?, ?, ?, ?)",
+            [
+                loggedInUser.phone, // Phone of the logged-in user (inviter)
+                phone, // Phone of the invited user
+                "INVITER BONUS", // Bonus type
+                bonusAmount, // Bonus amount
+                "1", // Status of the claim (1 for success/claimed)
+                currentTimeMillis // Current time in milliseconds
+            ]
+        );
+
+      if (insertResult.affectedRows === 0) {
+          return res.status(500).json({ message: "Failed to claim bonus. Please try again later." });
+      }
+
+      // Update the logged-in user's money column
+      const [updateMoneyResult] = await connection.query(
+        "UPDATE users SET money = money + ? WHERE phone = ?",
+        [bonusAmount, loggedInUser.phone]
+    );
+
+    if (updateMoneyResult.affectedRows === 0) {
+        return res.status(500).json({
+            message: "Bonus claimed but failed to update user balance. Please contact support."
+        });
+    }
+
+      return res.status(200).json({ message: "Bonus claimed successfully", status: true });
+  } catch (error) {
+      console.error("Error claiming bonus:", error);
+      res.status(500).json({ message: "Server error", status: false });
+  }
+};
+
+
+
+
+const getTotalInvitationBonus = async (req, res) => {
+  try {
+      const auth = req.cookies.auth;
+      if (!auth) return res.status(401).json({ message: "Unauthorized" });
+
+      // Fetch logged-in user's details
+      const [user] = await connection.query(
+          "SELECT * FROM users WHERE `token` = ?",
+          [auth]
+      );
+
+      if (!user.length) return res.status(404).json({ message: "User not found" });
+
+      const loggedInPhone = user[0].phone; // Logged-in user's phone number (0000000000)
+
+      // Calculate the total bonus amount directly from claimed_rewards
+      const [totalBonus] = await connection.query(
+          "SELECT IFNULL(SUM(amount), 0) AS total FROM claimed_rewards WHERE phone = ? AND type = 'INVITER BONUS'",
+          [loggedInPhone]
+      );
+
+      // Calculate the effective invitation count
+      const [invitationCount] = await connection.query(
+          "SELECT COUNT(*) AS total FROM claimed_rewards WHERE phone = ? AND type = 'INVITER BONUS'",
+          [loggedInPhone]
+      );
+
+      res.status(200).json({
+          message: "Successfully fetched invitation data",
+          data: {
+              totalBonus: totalBonus[0].total || 0, // Total bonus or 0
+              effectiveInvitationCount: invitationCount[0].total || 0, // Total count or 0
+          },
+          status: true,
+      });
+  } catch (error) {
+      console.error("Error fetching invitation data:", error);
+      res.status(500).json({ message: "Server error", status: false });
+  }
+};
+
+
+
+
+const getAdminConfig = async (req, res) => {
+  try {
+      // Query the admin_ac table
+      const result = await connection.query('SELECT minusdtdep, mininrdep, inrusdtrate FROM admin_ac LIMIT 1');
+
+      if (result.length === 0) {
+          return res.status(404).json({
+              status: false,
+              message: 'Admin configuration not found',
+          });
+      }
+
+      // Respond with the fetched data
+      res.json({
+          status: true,
+          data: result[0],
+      });
+  } catch (error) {
+      // Handle errors
+      res.status(500).json({
+          status: false,
+          message: 'Failed to fetch admin configuration',
+          error: error.message,
+      });
+  }
+};
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 const userController = {
   userInfo,
   changeUser,
@@ -2817,16 +3614,29 @@ const userController = {
   withdrawal3,
   transfer,
   transferHistory,
+  getInvitationRecord,
+  getClaimedRewards,
+  claimBonus,
+  getAdminConfig,
+  getTotalInvitationBonus,
   callback_bank,
+  checkSubordinateRecharge,
   listMyTeam,
   verifyCode,
   aviator,
   useRedenvelope,
   search,
   updateRecharge,
+  transferIn,
+  transferOut,
+  transferInHistory,
   confirmRecharge,
   cancelRecharge,
   confirmUSDTRecharge,
+  listGameswingo,
+  listGamesk3,
+  listGames5d,
+  listGamestrx,
 };
 
 export default userController;

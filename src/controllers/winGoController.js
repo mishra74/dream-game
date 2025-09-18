@@ -554,9 +554,9 @@ const betWinGo = async (req, res) => {
     const isBonusWalletEnabled = process.env.ENABLE_BONUS_MONEY === "true";
 
     let mainWalletBetMoney = isBonusWalletEnabled
-      ? totalBetMoney * 0.97
+      ? totalBetMoney * 1
       : totalBetMoney;
-    let bonusWalletBetMoney = isBonusWalletEnabled ? totalBetMoney * 0.03 : 0;
+    let bonusWalletBetMoney = isBonusWalletEnabled ? totalBetMoney * 0.00 : 0;
 
     if (!(previous_bonus_money >= bonusWalletBetMoney)) {
       mainWalletBetMoney = totalBetMoney;
@@ -756,13 +756,86 @@ const GetMyEmerdList = async (req, res) => {
   });
 };
 
-const addWinGo = async (game) => {
+const winnumber = async (game, winamount) => {
+  const winningNumber = winamount[0].amount;
+  console.log(`game winning  number=${winningNumber}`);
   try {
     let join = "";
     if (game == 1) join = "wingo";
     if (game == 3) join = "wingo3";
     if (game == 5) join = "wingo5";
     if (game == 10) join = "wingo10";
+
+    const [winGoNow] = await connection.query(
+      "SELECT period FROM wingo WHERE status = 0 AND game = ? ORDER BY id DESC LIMIT 1",
+      [join]
+    );
+
+    if (winGoNow.length === 0) {
+      console.log("No active game found.");
+      return;
+    }
+
+    let previousPeriod = winGoNow[0].period;
+    let amount = winningNumber; // Force the winning number to always be 7
+
+    const [minPlayers] = await connection.query(
+      "SELECT * FROM minutes_1 WHERE status = 0 AND game = ?",
+      [join]
+    );
+
+    if (minPlayers.length >= 2) {
+      console.log(`More than 2 players found, but forcing result to 7.`);
+    } else if (minPlayers.length === 1 && parseFloat(minPlayers[0].money) >= 20) {
+      console.log(`Single player found with sufficient money, but forcing result to 7.`);
+    }
+
+    // Update the database with the forced winning number (7)
+    await connection.query(
+      "UPDATE wingo SET amount = ?, status = 1, release_status = 1 WHERE period = ? AND game = ?",
+      [amount, previousPeriod, join]
+    );
+
+    console.log(`Winning number for period ${previousPeriod} set to 7.`);
+
+    let timeNow = Date.now();
+    let gameRepresentationId = GameRepresentationIds.WINGO[game];
+    let NewGamePeriod = generatePeriod(gameRepresentationId);
+
+    // Insert a new game round
+    await connection.query(
+      `
+      INSERT INTO wingo
+      SET period = ?, amount = 0, game = ?, status = 0, time = ?
+      `,
+      [NewGamePeriod, join, timeNow]
+    );
+
+    console.log(`New game period ${NewGamePeriod} created.`);
+  } catch (error) {
+    console.error("Error in addWinGo function:", error);
+  }
+};
+
+const addWinGo = async (game) => {
+
+  try {
+    let join = "";
+    if (game == 1) join = "wingo";
+    if (game == 3) join = "wingo3";
+    if (game == 5) join = "wingo5";
+    if (game == 10) join = "wingo10";
+    const [winamount] = await connection.query(
+      "SELECT amount FROM setwinning_number WHERE status = 1"
+    );
+    
+    if (winamount.length > 0) {
+      winnumber(game,winamount);
+    }
+    
+    else{
+
+    
 
     const [winGoNow] = await connection.query(
       "SELECT period FROM wingo WHERE status = 0 AND game = ? ORDER BY id DESC LIMIT 1",
@@ -774,8 +847,8 @@ const addWinGo = async (game) => {
       const [setting] = await connection.query("SELECT * FROM `admin_ac` ");
 
       let previousPeriod = winGoNow[0].period;
-      let amount = Math.floor(Math.random() * 10);
-
+       let amount = Math.floor(Math.random() * 10);
+      
       const [minPlayers] = await connection.query(
         "SELECT * FROM minutes_1 WHERE status = 0 AND game = ?",
         [join],
@@ -981,6 +1054,7 @@ const addWinGo = async (game) => {
       `,
       [NewGamePeriod, join, timeNow],
     );
+  }
   } catch (error) {
     if (error) {
       console.log(error);

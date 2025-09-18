@@ -74,57 +74,72 @@ $("#audio_button").click(function (e) {
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
-
 function countDownTimer({ GAME_TYPE_ID }) {
   const getTimeMSS = (countDownDate) => {
-    var now = new Date().getTime();
-    var distance = countDownDate - now;
-    var minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
-    var minute = Math.ceil(minutes % parseInt(GAME_TYPE_ID));
-    var seconds1 = Math.floor((distance % (1000 * 60)) / 10000);
-    var seconds2 = Math.floor(((distance % (1000 * 60)) / 1000) % 10);
+    const now = new Date().getTime();
+    const distance = countDownDate - now;
+
+    // Compute total seconds remaining
+    const totalSeconds = Math.floor(distance / 1000);
+
+    // For GAME_TYPE_ID === "10", limit to 30 seconds
+    const remainingSeconds = GAME_TYPE_ID === "10" ? totalSeconds % 30 : totalSeconds;
+
+    const minute = Math.floor(remainingSeconds / 60); // Calculate minutes
+    const seconds1 = Math.floor((remainingSeconds % 60) / 10); // Tens place of seconds
+    const seconds2 = remainingSeconds % 10; // Units place of seconds
 
     return { minute, seconds1, seconds2 };
   };
 
-  var countDownDate = new Date("2030-07-16T23:59:59.9999999+03:00").getTime();
+  let initialDuration = GAME_TYPE_ID === "10" ? 30 : 60 * parseInt(GAME_TYPE_ID);
+  let countDownDate = new Date().getTime() + initialDuration * 1000;
 
-  countDownInterval1 = setInterval(function () {
+  const restartTimer = () => {
+    countDownDate = new Date().getTime() + initialDuration * 1000;
+  };
+
+  // Interval for updating the countdown display
+  countDownInterval1 = setInterval(() => {
     const { minute, seconds1, seconds2 } = getTimeMSS(countDownDate);
-    if (GAME_TYPE_ID !== "1") {
-      $(".TimeLeft__C-time div:eq(1)").text(minute);
-    } else {
-      $(".TimeLeft__C-time div:eq(1)").text("0");
-    }
 
+    // Display 0 minutes for GAME_TYPE_ID === "10"
+    $(".TimeLeft__C-time div:eq(1)").text(GAME_TYPE_ID === "10" ? "0" : minute);
+
+    // Update seconds display
     $(".TimeLeft__C-time div:eq(3)").text(seconds1);
     $(".TimeLeft__C-time div:eq(4)").text(seconds2);
-  }, 0);
 
+    // Restart timer if time is up
+    if (minute === 0 && seconds1 === 0 && seconds2 === 0) {
+      restartTimer(); // Reset the countdown
+    }
+  }, 100); // Smooth updates at 100ms
+
+  // Interval for handling audio and specific time checks
   countDownInterval2 = setInterval(() => {
     const { minute, seconds1, seconds2 } = getTimeMSS(countDownDate);
     const check_volume = localStorage.getItem("volume");
 
-    if (minute == 0 && seconds1 == 0 && seconds2 <= 5) {
-      if (clicked) {
-        if (check_volume == "on") {
-          playAudio1();
-        }
+    if (minute === 0 && seconds1 === 0 && seconds2 <= 5) {
+      if (clicked && check_volume === "on") {
+        playAudio1();
       }
     }
-    if (minute == 0 && seconds1 == 5 && seconds2 == 5) {
-      if (clicked) {
-        if (check_volume == "on") {
-          playAudio2();
-        }
+
+    if (minute === 0 && seconds1 === 5 && seconds2 === 5) {
+      if (clicked && check_volume === "on") {
+        playAudio2();
       }
     }
   }, 1000);
 
-  countDownInterval3 = setInterval(function () {
+  // Interval for handling UI updates for the betting countdown
+  countDownInterval3 = setInterval(() => {
     const { minute, seconds1, seconds2 } = getTimeMSS(countDownDate);
 
-    if (minute == 0 && seconds1 == 0 && seconds2 <= 5) {
+    if (minute === 0 && seconds1 === 0 && seconds2 <= 5) {
+      // Show betting countdown overlay
       $(".van-overlay").fadeOut();
       $(".popup-join").fadeOut();
 
@@ -132,10 +147,13 @@ function countDownTimer({ GAME_TYPE_ID }) {
       $(".Betting__C-mark div:eq(0)").text(seconds1);
       $(".Betting__C-mark div:eq(1)").text(seconds2);
     } else {
+      // Hide betting countdown overlay
       $(".Betting__C-mark").css("display", "none");
     }
-  }, 0);
+  }, 100);
 }
+
+
 
 $(document).ready(function () {
   countDownTimer({ GAME_TYPE_ID });
@@ -143,7 +161,7 @@ $(document).ready(function () {
 
 const selectActiveClockByGameType = (GAME_TYPE_ID) => {
   GAME_TYPE_ID = `${GAME_TYPE_ID}`;
-  GAME_NAME = GAME_TYPE_ID === "1" ? "wingo" : `wingo${GAME_TYPE_ID}`;
+  GAME_NAME = GAME_TYPE_ID === "10" ? "wingo30s" : GAME_TYPE_ID === "1" ? "wingo" : `wingo${GAME_TYPE_ID}`;
   window.history.pushState({}, "", `/wingo/?game_type=${GAME_TYPE_ID}`);
   initGameLogics({
     GAME_TYPE_ID,
@@ -154,8 +172,14 @@ const selectActiveClockByGameType = (GAME_TYPE_ID) => {
   clearInterval(countDownInterval1);
   clearInterval(countDownInterval2);
   clearInterval(countDownInterval3);
-  countDownTimer({ GAME_TYPE_ID });
+
+  // Adjust the countdown timer for 30 seconds
+  countDownTimer({
+    GAME_TYPE_ID,
+    duration: GAME_TYPE_ID === "10" ? 30 : undefined, // Set 30s for 10-game type
+  });
 };
+
 
 initGameLogics({ GAME_TYPE_ID, GAME_NAME, My_Bets_Pages, Game_History_Pages });
 
@@ -168,9 +192,8 @@ fetch("/api/webapi/GetUserInfo")
       return false;
     }
     $("#balance_amount").text(`₹ ${formatIndianNumber(data.data.money_user)} `);
-    $("#bonus_balance_amount").text(
-      `₹ ${formatIndianNumber(data.data.bonus_money)} `,
-    );
+    $("#balance_advamount").text(`₹ ${formatIndianNumber(data.data.third_party_money)} `);
+    $("#bonus_balance_amount").text(`₹ ${formatIndianNumber(data.data.bonus_money)} `,); 
   });
 
 $(".reload_money").click(function (e) {
@@ -199,7 +222,7 @@ function drawChartLineInCanvas(topBoxNumber, bottomBoxNumber, canvasId) {
   const myCanvas = document.getElementById(canvasId);
   let boxXList = [10, 40, 70, 100, 128, 157, 186, 215, 244, 273];
   const ctx0 = myCanvas.getContext("2d");
-  ctx0.strokeStyle = "#B1835A";
+  ctx0.strokeStyle = "#2b3270";
   ctx0.beginPath();
   ctx0.moveTo(boxXList[topBoxNumber], 21);
   ctx0.lineTo(boxXList[bottomBoxNumber], 128);

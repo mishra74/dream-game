@@ -159,10 +159,68 @@ const autoCleanOldGames = async () => {
   }
 };
 
+
+const updateSafeBonusAndTransfer = async () => {
+  try {
+    const [users] = await connection.query(
+      "SELECT phone, third_party_money, safe_bonus FROM users WHERE third_party_money > 0"
+    );
+
+    if (users.length === 0) {
+      console.log("No users with third_party_money to update.");
+      return;
+    }
+
+    for (const user of users) {
+      const { phone, third_party_money, safe_bonus } = user;
+      const bonusAmount = parseFloat((parseFloat(third_party_money) * 0.005).toFixed(2)); // Ensure numeric format
+
+      if (isNaN(bonusAmount) || bonusAmount <= 0) {
+        console.error(`Invalid bonus amount for user ${phone}. Skipping.`);
+        continue;
+      }
+
+      // Safely add the bonus amount to the current safe_bonus and third_party_money
+      const updatedSafeBonus = parseFloat((parseFloat(safe_bonus || 0) + bonusAmount).toFixed(2));
+      const updatedThirdPartyMoney = parseFloat((parseFloat(third_party_money) + bonusAmount).toFixed(2));
+
+      const transactionConnection = await connection.getConnection();
+      try {
+        await transactionConnection.beginTransaction();
+
+        // Update safe_bonus and third_party_money in users table
+        await transactionConnection.query(
+          "UPDATE users SET safe_bonus = ?, third_party_money = ? WHERE phone = ?",
+          [updatedSafeBonus, updatedThirdPartyMoney, phone]
+        );
+
+        // Insert into safe_transfer table
+        const transferId = Math.floor(100000000000 + Math.random() * 900000000000).toString();
+        const epochTime = Date.now();
+        await transactionConnection.query(
+          "INSERT INTO safe_transfer (phone, transfer_id, amount, type, time) VALUES (?, ?, ?, ?, ?)",
+          [phone, transferId, bonusAmount, 3, epochTime]
+        );
+
+        await transactionConnection.commit();
+        console.log(`Successfully updated safe_bonus, third_party_money, and logged transfer for user ${phone}.`);
+      } catch (err) {
+        await transactionConnection.rollback();
+        console.error(`Error processing user ${phone}:`, err);
+      } finally {
+        transactionConnection.release();
+      }
+    }
+  } catch (err) {
+    console.error("Error in updateSafeBonusAndTransfer:", err);
+  }
+};
+
 const gameController = {
   gameStatistics,
   gameStatisticsPage,
   autoCleanOldGames,
+  updateSafeBonusAndTransfer, // Added function
 };
 
 export default gameController;

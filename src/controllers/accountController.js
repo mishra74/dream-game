@@ -10,6 +10,13 @@ import _ from "lodash";
 const timeNow = Date.now();
 const saltRounds = parseInt(process.env.SALT_ROUNDS || 5);
 
+export const PaymentStatusMap = {
+  PENDING: 0,
+  SUCCESS: 1,
+  CANCELLED: 2,
+};
+
+
 const loginPage = async (req, res) => {
   return res.render("account/login.ejs");
 };
@@ -135,6 +142,10 @@ const login = async (req, res) => {
   }
 };
 
+
+
+
+
 const register = async (req, res) => {
   try {
     const schema = Joi.object({
@@ -156,7 +167,7 @@ const register = async (req, res) => {
     while (true) {
       const [rows] = await connection.query(
         "SELECT `id_user` FROM users WHERE `id_user` = ?",
-        [id_user],
+        [id_user]
       );
 
       if (_.isEmpty(rows)) {
@@ -169,23 +180,22 @@ const register = async (req, res) => {
     let otp = utils.generateUniqueNumberCodeByDigit(6);
     let name_user = "Member" + utils.generateUniqueNumberCodeByDigit(5);
     let code = utils.generateUniqueNumberCodeByDigit(5) + id_user;
-    let bonus_money = process.env.BONUS_MONEY_ON_REGISTER;
+    // let bonus_money = parseFloat(process.env.BONUS_MONEY_ON_REGISTER || 0); 
+    // Fetch bonus_money from the admin_ac table
+    const [adminData] = await connection.query("SELECT BONUS_MONEY_ON_REGISTER, INVITER_BONUS_MONEY_ON_REGISTER FROM admin_ac LIMIT 1");
+    let bonus_money = parseFloat(adminData[0]?.BONUS_MONEY_ON_REGISTER || 0); // Fallback to 0 if not found
+
+
+    
+    let inv_bonus_money = parseFloat(adminData[0]?.INVITER_BONUS_MONEY_ON_REGISTER || 0); // Fallback to 0 if not found
+
 
     let ip = utils.getIpAddress(req);
     let time = moment().valueOf();
 
-    const [check_u] = await connection.query(
-      "SELECT * FROM users WHERE phone = ?",
-      [phoneNumber],
-    );
-    const [check_i] = await connection.query(
-      "SELECT * FROM users WHERE code = ? ",
-      [invitecode],
-    );
-    const [check_ip] = await connection.query(
-      "SELECT * FROM users WHERE ip_address = ? ",
-      [ip],
-    );
+    const [check_u] = await connection.query("SELECT * FROM users WHERE phone = ?", [phoneNumber]);
+    const [check_i] = await connection.query("SELECT * FROM users WHERE code = ?", [invitecode]);
+    const [check_ip] = await connection.query("SELECT * FROM users WHERE ip_address = ?", [ip]);
 
     if (check_u.length > 0) {
       return res.status(200).json({
@@ -211,15 +221,17 @@ const register = async (req, res) => {
     let ctv = check_i[0].level == 2 ? check_i[0].phone : check_i[0].ctv;
     const hashedPassword = await bcrypt.hash(pwd, saltRounds);
     const sql =
-      "INSERT INTO users SET id_user = ?,phone = ?,name_user = ?,password = ?,plain_password = ?, money = ?,bonus_money = ?,code = ?,invite = ?,ctv = ?,veri = ?,otp = ?,ip_address = ?,status = ?,time = ?,dial_code = ?";
+      "INSERT INTO users SET id_user = ?, phone = ?, name_user = ?, password = ?, plain_password = ?, money = ?, bonus_money = ?, third_party_money = ?, code = ?, invite = ?, ctv = ?, veri = ?, otp = ?, ip_address = ?, status = ?, time = ?, dial_code = ?";
+    
     await connection.execute(sql, [
       id_user,
       phoneNumber,
       name_user,
       hashedPassword,
       pwd,
-      0,
       bonus_money,
+      bonus_money,
+      0,
       code,
       invitecode,
       ctv,
@@ -230,14 +242,9 @@ const register = async (req, res) => {
       time,
       dialCode,
     ]);
-    await connection.execute("INSERT INTO point_list SET phone = ?", [
-      phoneNumber,
-    ]);
+    await connection.execute("INSERT INTO point_list SET phone = ?", [phoneNumber]);
 
-    let [check_code] = await connection.query(
-      "SELECT * FROM users WHERE invite = ? ",
-      [invitecode],
-    );
+    let [check_code] = await connection.query("SELECT * FROM users WHERE invite = ?", [invitecode]);
 
     if (check_i.name_user !== "Admin") {
       let levels = [2, 5, 8, 11, 14, 17, 20, 23, 26, 29, 32, 35, 38, 41, 44];
@@ -246,20 +253,14 @@ const register = async (req, res) => {
         if (check_code.length < levels[i]) {
           break;
         }
-        await connection.execute(
-          "UPDATE users SET user_level = ? WHERE code = ?",
-          [i + 1, invitecode],
-        );
+        await connection.execute("UPDATE users SET user_level = ? WHERE code = ?", [i + 1, invitecode]);
       }
     }
 
     let sql4 = "INSERT INTO turn_over SET phone = ?, code = ?, invite = ?";
     await connection.query(sql4, [phoneNumber, code, invitecode]);
 
-    const [rows] = await connection.query(
-      "SELECT * FROM users WHERE phone = ?",
-      [phoneNumber],
-    );
+    const [rows] = await connection.query("SELECT * FROM users WHERE phone = ?", [phoneNumber]);
     const others = rows[0];
 
     const accessToken = jwt.sign(
@@ -277,13 +278,58 @@ const register = async (req, res) => {
         timeNow: timeNow,
       },
       process.env.JWT_ACCESS_TOKEN,
-      { expiresIn: "1d" },
+      { expiresIn: "1d" }
     );
 
-    await connection.execute(
-      "UPDATE `users` SET `token` = ? WHERE `phone` = ? ",
-      [md5(accessToken), phoneNumber],
-    );
+    await connection.execute("UPDATE `users` SET `token` = ? WHERE `phone` = ?", [md5(accessToken), phoneNumber]);
+
+   // Insert into the claimed_rewards table for the new user
+const claimedRewardSql = `
+INSERT INTO claimed_rewards (phone, reward_id, type, amount, status, time)
+VALUES (?, ?, ?, ?, ?, ?)
+`;
+const userRewardId = utils.generateUniqueNumberCodeByDigit(6); // Unique reward ID for the new user
+const userRewardType = "WELCOME BONUS"; // Reward type for the new user
+const userRewardStatus = "1"; // Define the status based on your business logic
+
+await connection.execute(claimedRewardSql, [
+phoneNumber,
+userRewardId,
+userRewardType,
+bonus_money,
+userRewardStatus,
+Date.now() // Generates the timestamp in milliseconds
+]);
+
+// // Query to retrieve inviter's phone number and current money balance using the invite code
+// const inviterPhoneQuery = "SELECT phone, money FROM users WHERE code = ?";
+// const [inviterData] = await connection.query(inviterPhoneQuery, [invitecode]);
+
+// if (inviterData.length > 0) {
+// const inviterPhoneNumber = inviterData[0].phone;
+// const inviterCurrentMoney = parseFloat(inviterData[0].money);
+
+// // Calculate the new balance for the inviter, using bonus_money
+// const newInviterMoney = inviterCurrentMoney + inv_bonus_money;
+
+// // Update the inviter's money balance in the users table
+// const updateInviterMoneySql = "UPDATE users SET money = ? WHERE phone = ?";
+// await connection.execute(updateInviterMoneySql, [newInviterMoney, inviterPhoneNumber]);
+
+// // Insert into the claimed_rewards table for the inviter
+// const inviterRewardId = utils.generateUniqueNumberCodeByDigit(6);
+// const inviterRewardType = "INVITER BONUS";
+// const inviterRewardStatus = "1";
+
+// await connection.execute(claimedRewardSql, [
+//   inviterPhoneNumber,
+//   inviterRewardId,
+//   inviterRewardType,
+//   inv_bonus_money, // Using the same bonus amount for inviter
+//   inviterRewardStatus,
+//   Date.now() // Generates the timestamp in milliseconds
+// ]);
+// }
 
     return res.status(200).json({
       message: "Registered successfully",
@@ -299,6 +345,15 @@ const register = async (req, res) => {
     });
   }
 };
+
+
+
+
+
+
+
+
+
 
 const sendOtpCode = async (req, res) => {
   try {

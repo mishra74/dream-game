@@ -1,6 +1,6 @@
 .mian[data-v-7c8bbbf4] {
   padding-bottom: 1.86667rem;
-  background-color: #fbfcfd;
+  background-color: var(--main-color);
 }
 
 .mian .head-right[data-v-7c8bbbf4] {
@@ -39,7 +39,7 @@
 }
 
 .mian .promotion .tit[data-v-7c8bbbf4] {
-  background: #2b3270;
+  background: var(--main-color);
   padding: 0 0.4rem;
   height: 0.90667rem;
   line-height: 0.90667rem;
@@ -148,8 +148,8 @@
 }
 
 .mian .promotion .table .hd[data-v-7c8bbbf4] {
-  background: #2b3270;
-  color: #2aaaf3;
+  background: var(--main-color);
+  color: #fff;
   border-radius: 0.10667rem;
   height: 0.93333rem;
   line-height: 0.93333rem;

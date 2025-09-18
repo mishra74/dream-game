@@ -1,0 +1,148 @@
+<!-- Popup Box -->
+<div id="popupBox" class="popup-box">
+   
+
+   
+    <div class="popup-content">
+      <div class="gifthead"><p>DiuWin Hack Prediction</p></div>
+        <div id="loader" class="loader"></div>
+      <div class="popupAmount">Next Result is:-<p id="popupAmount"></p></div> <!-- Amount will be updated here -->
+    </div>
+    <div class="Teligram"><img src="images/telegramlogo.png" width="30" height="30"><p>JOIN VIP TELEGRAM CHANNEL</p></div>
+    <div class="dlogo"><img src="images/dlogo.jpeg" width="50" height="50"><p>DiuWin </p></div>    
+   <!-- <div class="buttonContent"> <button id="closePopup" >EXIT</button> <button id="change" >CHANGE</button> <button id="hidePopup" >HIDE</button> </div> -->
+  </div>
+  
+  <!-- jQuery -->
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  
+  <style>
+    /* Popup Box */
+    .popup-box {
+      display: none; /* Hidden by default */
+      position: absolute;
+      top: 10px; /* Positioned 200px from the top */
+      
+      
+      background: rgba(32, 213, 68, 0.999); /* Dark semi-transparent */
+      text-align: center;
+      width: 28%;
+     
+      color: #fff;
+      z-index: 100;
+    }
+     /* Loader (Roller Spinner) */
+  .loader {
+    border: 5px solid #f3f3f3;
+    border-top: 5px solid #3498db;
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    animation: spin 1s linear infinite;
+    margin: auto;
+  }
+  .popupAmount{
+    padding:10px;
+    color: #fff;  
+  display: flex;
+  justify-content: center; /* Add this */
+  align-items: center; /* Add this */
+  text-align: center;
+  font-size: 14px;
+  }
+  .popupAmount p{
+    background-color: #f5dc19;
+    padding: 5px;
+  color: #fff;
+  border-radius: 10px;
+  width: 80px;
+  }
+  .Teligram {
+  background-color: #862ab7;
+  color: #fff;
+  border-radius: 10px;
+  margin: 10px;
+  display: flex;
+  justify-content: center; /* Add this */
+  align-items: center; /* Add this */
+  text-align: center;
+  padding: 2px; /* Optional: Add some padding for better spacing */
+}
+
+.dlogo {
+  
+  color: #fff;
+  border-radius: 10px;
+  margin: 10px;
+  display: flex;
+  justify-content: center; /* Add this */
+  align-items: center; /* Add this */
+  text-align: center;
+  padding: 2px; /* Optional: Add some padding for better spacing */
+font-size: 30px;
+font-weight: 600;
+}
+
+  @keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+    .popup-content{
+        padding: 5px;
+background-color: #430e92;
+color:#fff;
+border-radius: 10px;
+margin: 5px;
+
+    }
+    .gifthead{
+    color:rgb(14, 210, 83);
+    font-size: 22px;
+font-weight: 600;}
+  
+    /* Close Button */
+    .buttonContent {
+        font-size: 15px;
+        font-weight: 600;
+        color:red;
+     
+    }
+  </style>
+  
+  <script>
+    function fetchAndShowPopup() {
+        $("#loader").show();
+        $("#popupBox").fadeIn(); // Show loader
+      $.ajax({
+        type: "GET",
+        url: "/api/webapi/user/hackedNumber",
+        dataType: "json",
+        success: function (response) {
+          if (response && response.datas.length > 0) {
+            let data = response.datas[0]; // Assuming the first record
+            $("#popupAmount").text( data.amount);
+            $("#loader").hide(); 
+          }
+        },
+        error: function (xhr, status, error) {
+          console.log("Error fetching data:", error);
+        }
+      });
+    }
+  
+    $(document).ready(function () {
+      // Automatically show popup on page load
+      fetchAndShowPopup();
+  
+      // Close popup when clicking the close button
+      $("#closePopup").click(function () {
+        $("#popupBox").fadeOut();
+       
+      });
+      $("#hidePopup").click(function () {
+        $("#popupBox").hide();
+       
+      });
+    });
+  </script>
+  

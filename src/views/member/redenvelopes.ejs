@@ -1,7 +1,7 @@
 <html lang="en" translate="no" data-dpr="1" style="font-size: 37px;" dir="ltr">
 
 <head>
-  <script src="/app.config.js?v=1718968461132"></script>
+   
 
   <meta charset="UTF-8">
   <link rel="icon" type="image/svg+xml"
@@ -11,7 +11,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 
   <link rel="manifest" href="/manifest.tiranga.json?version=1.1">
-  <title>Indn Club</title>
+  <title id="app-title"></title>
+  <script src="/js/app.js"></script>
 
   <link rel="stylesheet" href="/assets/css/modules-b642e9bc.css">
   <link rel="stylesheet" href="/assets/css/page-activity-4fe5c6bf.css">
@@ -28,6 +29,8 @@
 
   <link rel="stylesheet" href="/assets/css/page-test-24de9c20.css">
   <link rel="stylesheet" href="/assets/css/page-wallet-b9af2085.css">
+  <link rel="stylesheet" href="/assets/css/index-06e0e9c4.css">
+
 
 
 </head>
@@ -4066,7 +4069,7 @@
             </div>
           </div>
         </div>
-        <div data-v-695ca243="" class="redeem-container-header-belly"><img data-v-695ca243="" alt="" class=""
+        <div data-v-695ca243="" class="redeem-container-header-belly"><img data-v-695ca243="" style="width:100% !important" alt="" class=""
             data-origin="/assets/png/gift-d7507b9b.png" src="/assets/png/gift-d7507b9b.png"></div>
       </div>
       <div data-v-695ca243="" class="redeem-container-content">
@@ -4082,10 +4085,23 @@
               class="svg-icon icon-giftHistory">
               <use xlink:href="#icon-giftHistory"></use>
             </svg><!-- <img :src="getIcons('main', 'gRecord')" /> --><span data-v-695ca243="">History</span></div>
-          <div data-v-695ca243="" class="redeem-container-record-itemsBox">
+          <div data-v-695ca243="" class="redeem-container-record-itemsBox" style="height:100% !important">
             <div data-v-61888f52="" data-v-695ca243="" class="infiniteScroll"
               id="refreshf618a9c1c1304db8854410be7885c001">
               <div data-v-61888f52="" class="infiniteScroll__loading"><!--v-if-->
+
+
+                <table id="redenvelopesTable" style="width:100%">
+                  <thead>
+                      
+                  </thead>
+                  <tbody id="redenvelopesBody">
+                      <!-- Data will be dynamically added here -->
+                  </tbody>
+              </table>
+
+
+
                 <div data-v-f84b843f="" data-v-61888f52="" class="empty__container empty"><svg data-v-f84b843f=""
                     class="svg-icon icon-empty">
                     <use xlink:href="#icon-empty"></use>
@@ -4095,6 +4111,24 @@
               </div>
             </div>
           </div>
+
+
+
+
+
+        
+    
+    
+
+    
+
+
+
+
+
+
+
+      
         </div>
       </div>
     </div><!--online custom service-->
@@ -4181,54 +4215,195 @@
   }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
-<script>
-
-  const alertMessage = (text) => {
-    const msg = document.createElement('div');
-    msg.setAttribute('data-v-1dcba851', '');
-    msg.className = 'message_alert_root';
-
-    const msgContent = document.createElement('div');
-    msgContent.setAttribute('data-v-1dcba851', '');
-    msgContent.className = 'message_alert_text';
-    msgContent.style = '';
-    msgContent.textContent = text;
-
-    msg.appendChild(msgContent);
-    document.body.appendChild(msg);
-
-    setTimeout(() => {
-      msgContent.classList.remove('v-enter-active', 'v-enter-to');
-      msgContent.classList.add('v-leave-active', 'v-leave-to');
-
+  <script src="/js/client.js"></script>
+  
+  <script>
+    function alertMess(text, sic) {
+      $('body').append(
+        `
+                <div data-v-1dcba851="" class="msg">
+                    <div data-v-1dcba851="" class="msg-content v-enter-active v-enter-to" style=""> ${text} </div>
+                </div>
+                `
+      );
       setTimeout(() => {
-        document.body.removeChild(msg);
-      }, 100);
-    }, 1000);
+        $('.msg .msg-content').removeClass('v-enter-active v-enter-to');
+        $('.msg .msg-content').addClass('v-leave-active v-leave-to');
+        setTimeout(() => {
+          $('.msg').remove();
+        }, 100);
+        sic.removeClass('block-click');
+      }, 1500);
+    }
+    $('button').click(function (e) {
+      e.preventDefault();
+      let value = $('input').val().trim();
+      $(this).addClass('block-click');
+      let iej = $(this);
+      if (value) {
+        $.ajax({
+          type: "POST",
+          url: "/api/webapi/use/redenvelope",
+          data: {
+            code: value,
+          },
+          dataType: "json",
+          success: function (response) {
+            alertMess(response.message, iej);
+          }
+        });
+      } else {
+        alertMess('Please enter the gift code', iej);
+      }
+    });
+  </script>
+
+
+<script>
+  function formateT(params) {
+      let result = (params < 10) ? "0" + params : params;
+      return result;
   }
 
-  $('button').click(function (e) {
-    e.preventDefault();
-    let value = $('input').val().trim();
-    $(this).addClass('block-click');
-    let iej = $(this);
-    if (value) {
-      $.ajax({
-        type: "POST",
-        url: "/api/webapi/use/redenvelope",
-        data: {
-          code: value,
-        },
-        dataType: "json",
-        success: function (response) {
-          alertMessage(response.message, iej);
-        }
-      });
-    } else {
-      alertMessage('Please enter the gift code', iej);
-    }
+  function timerJoin(params = '', addHours = 0) {
+      let date = '';
+      if (params) {
+          date = new Date(Number(params));  // Convert the timestamp to a Date object
+      } else {
+          date = new Date();  // Use the current date if no timestamp is provided
+      }
+
+      date.setHours(date.getHours() + addHours);  // Add any additional hours if provided
+
+      // Format the date components
+      let years = formateT(date.getFullYear());
+      let months = formateT(date.getMonth() + 1);  // Month is 0-based, so add 1
+      let days = formateT(date.getDate());
+
+      let hours = date.getHours() % 12;
+      hours = hours === 0 ? 12 : hours;  // Convert 24-hour format to 12-hour
+      let ampm = date.getHours() < 12 ? "AM" : "PM";
+
+      let minutes = formateT(date.getMinutes());
+      let seconds = formateT(date.getSeconds());
+
+      // Combine the components into a formatted string
+      return years + '-' + months + '-' + days + ' ' + hours + ':' + minutes + ':' + seconds + ' ' + ampm;
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+      fetch('/api/redenvelopes')
+          .then(response => response.json())
+          .then(data => {
+              const redenvelopesBody = document.getElementById('redenvelopesBody');
+              const noDataMessage = document.getElementById('noDataMessage');
+
+              if (data.length === 0) {
+                  noDataMessage.style.display = "block";  // Show "No data" message if no history
+                  return;
+              }
+
+
+
+
+
+
+
+
+              data.forEach(redenvelope => {
+                console.log('Corrected timestamp from backend:', redenvelope.time);
+
+                // Create the table row
+                const row = document.createElement('tr');
+                row.style.height = "60px";
+                row.style.borderBottom = "1px solid #d8d8d8"; 
+
+                // 1. Create a new table cell for "Successfully Received" and Date/Time
+                const timeCell = document.createElement('td');
+                timeCell.style.verticalAlign = "middle";
+                try {
+                    let timestamp = redenvelope.time;
+
+                    // Create a div to wrap "Successfully Received" and the date
+                    const timeWrapper = document.createElement('div23');
+                    timeWrapper.style.verticalAlign = "middle";
+
+                    // Create "Successfully Received" text
+                    const successText = document.createElement('div');
+                    successText.textContent = "Successfully Received";
+                    successText.style.fontWeight = "bold";  // Make it bold
+                    successText.style.color = "#1ab266";
+
+                    // Use timerJoin to format the timestamp correctly
+                    const dateText = document.createElement('div');
+                    dateText.textContent = timerJoin(timestamp);
+                    dateText.style.fontSize = "12px";
+
+                    // Append "Successfully Received" and the date/time into the wrapper
+                    timeWrapper.appendChild(successText);
+                    timeWrapper.appendChild(dateText);
+
+                    // Add the wrapper into the time cell
+                    timeCell.appendChild(timeWrapper);
+                } catch (error) {
+                    console.error('Error converting timestamp:', error);
+                    timeCell.textContent = 'Invalid Date';
+                }
+
+                // Append timeCell to the row
+                row.appendChild(timeCell);
+
+                // 2. Create a new table cell for the amount with the image instead of the wallet icon
+                const amountCell = document.createElement('td');
+                amountCell.style.verticalAlign = "middle";
+
+                // Create a div for styling the amount
+                const amountWrapper = document.createElement('div');
+                amountWrapper.style.border = "1px solid #ccc";  // Border around the amount
+                amountWrapper.style.borderRadius = "8px";  // Border around the amount
+                amountWrapper.style.padding = "3px 3px 3px 20px";  // Padding for some space
+                amountWrapper.style.textAlign = "right";  // Right-align the amount
+
+                // Create the image element
+                const goldImage = document.createElement('img');
+                goldImage.src = "/assets/png/gold-4a60a059.png";  // Set the image source
+                goldImage.style.width = "15px";  // Set the width of the image
+                goldImage.style.marginRight = "10px";  // Add some space between the image and the amount
+
+                // Create the text for the amount
+                const amountText = document.createElement('span');
+                amountText.textContent = ` ${redenvelope.money}`;  // Add space before the amount
+
+                // Append the image and the amount text into the amount wrapper
+                amountWrapper.appendChild(goldImage);
+                amountWrapper.appendChild(amountText);
+
+                // Append the amount wrapper to the amount cell
+                amountCell.appendChild(amountWrapper);
+
+                // Append amountCell to the row
+                row.appendChild(amountCell);
+
+                // Finally, append the row to the table body
+                redenvelopesBody.appendChild(row);
+            });
+
+
+
+
+
+
+
+          })
+          .catch(error => {
+              console.error('Error fetching red envelopes history:', error);
+          });
   });
 </script>
+
+
+
+
 
 
 </html>

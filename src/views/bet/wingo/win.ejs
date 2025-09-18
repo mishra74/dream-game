@@ -1,17 +1,17 @@
 <html lang="en" translate="no" data-dpr="1" dir="ltr" style="font-size: 37px;">
 
 <head>
-   <script src="/app.config.js?v=1718968461132"></script>
+    
 
    <meta charset="UTF-8">
-   <link rel="icon" type="image/svg+xml"
-      href="https://ossimg.tirangaagent.com/Tiranga/other/h5setting_20231017190406lyb3.ico">
+   <link rel="icon" type="image/svg+xml" href="/favicon.png" />
    <meta name="google" content="notranslate">
    <meta name="robots" content="noindex,nofollow">
    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 
    <link rel="manifest" href="/manifest.tiranga.json?version=1.1">
-   <title>Indn Club</title>
+   <title id="app-title"></title>
+  
    <link rel="stylesheet" href="/assets/css/index-f3f1dfe8.css">
    <link rel="stylesheet" href="/assets/css/modules-b642e9bc.css">
    <link rel="stylesheet" href="/assets/css/page-activity-4fe5c6bf.css">
@@ -19,6 +19,7 @@
    <link rel="stylesheet" href="/assets/css/modules-5dd73da0.css">
    <link rel="stylesheet" href="/assets/css/page-home-482c7bbf.css" />
 
+   <link rel="stylesheet" href="/assets/css/index-06e0e9c4.css">
 
 
 
@@ -82,6 +83,52 @@
             transform: scale(1)
          }
       }
+
+
+      /* Container for the marquee effect */
+    .noticeBar__container {
+      width: 100%;
+      background-color: #f0f0f0; /* Optional, for styling */
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Container for the text */
+    .noticeBar__container-body {
+      overflow: hidden;
+      white-space: nowrap;
+      width: 80%; /* Adjust width as needed */
+    }
+
+    /* The moving text */
+    #noticegame {
+      display: inline-block;
+      animation: marquee 30s linear infinite; /* Adjust speed with the duration (10s) */
+      padding-left: 100%; /* Start text off-screen on the right */
+    }
+
+    /* Keyframes to move text from right to left */
+    @keyframes marquee {
+      0% {
+        transform: translateX(1%); /* Starts from the right edge */
+      }
+      100% {
+        transform: translateX(-100%); /* Ends at the left edge */
+      }
+    }
+
+    /* Style for the button */
+    .hotIcon {
+      background-color: #007bff; /* Button color */
+      color: white;
+      padding: 10px;
+      border: none;
+      cursor: pointer;
+    }
+
+
    </style>
 </head>
 
@@ -4145,7 +4192,7 @@
          <div data-v-12a80a3e="" data-v-5d71c3fd="" class="navbar main">
             <div data-v-12a80a3e="" class="navbar-fixed">
                <div data-v-12a80a3e="" class="navbar__content">
-                  <div data-v-12a80a3e="" class="navbar__content-left" onclick="history.back()"><i data-v-12a80a3e=""
+                  <div data-v-12a80a3e="" class="navbar__content-left" onclick="location.href = '/home'"><i data-v-12a80a3e=""
                         class="van-badge__wrapper van-icon van-icon-arrow-left"><!----><!----><!----></i></div>
                   <div data-v-12a80a3e="" class="navbar__content-center">
                      <div data-v-12a80a3e="" class="headLogo"
@@ -4161,9 +4208,10 @@
                   </div>
                </div>
             </div>
-         </div><!-- 钱包余额 -->
+         </div>
+       
          <%- include('element/info.ejs') -%> <%- include('element/e_tab_time.ejs') -%>
-
+         
                <div data-v-3e4c6499="" class="TimeLeft__C">
                   <div data-v-3e4c6499="" class="TimeLeft__C-rule"><svg data-v-3e4c6499=""
                         xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">
@@ -4276,5 +4324,7 @@
 </div>
 <script id="simplify-jobs-page-script"
    src="chrome-extension://pbanhockgagggenencehbnadejlgchfc/js/pageScript.bundle.js"></script>
+
+   <script src="/js/app.js"></script>
 
 </html>

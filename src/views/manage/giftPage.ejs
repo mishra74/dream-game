@@ -153,6 +153,7 @@
                                         <th class="text-center">Users</th>
                                         <th class="text-center">New users Only</th>
                                         <th class="text-center">Expiry</th>
+                                        <th class="text-center">Redeemed</th>
                                         <th class="text-center">Time</th>
 
                                     </tr>
@@ -221,6 +222,7 @@
                     <td style="min-width: 110px;"><b>${data.used}</b></td>
                     <td class="project-state"><span class="badge badge-${(data.for_new_users == 1 ? 'success' : 'warning')}">${(data.for_new_users == 1 ? 'Yes' : 'No')}</span></td>
                     <td style="min-width: 110px;"><b>${data.expire_date !== "0" ? timerJoin(data.expire_date) : "No"}</b></td>
+                    <td style="min-width: 110px;"><span class="badge badge-${(data.status == 1 ? 'success' : 'warning')}"><b>${(data.status == 1 ? 'Yes' : 'No')}</b></span></td>
                     <td style="min-width: 110px;"><b>${timerJoin(data.time)}</b></td>
                     
                 </tr>
